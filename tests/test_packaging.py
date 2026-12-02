@@ -32,6 +32,17 @@ def test_version_and_dependencies_come_from_one_place():
     assert dynamic["dependencies"] == {"file": ["requirements.txt"]}
 
 
+def test_ml_stack_is_an_optional_extra():
+    project = _pyproject()
+    ml = project["project"]["optional-dependencies"]["ml"]
+
+    assert any(dep.startswith("torch") for dep in ml)
+    assert any(dep.startswith("transformers") for dep in ml)
+    assert any(dep.startswith("peft") for dep in ml)
+    assert any(dep.startswith("datasets") for dep in ml)
+    assert any(dep.startswith("bitsandbytes") for dep in ml)
+
+
 def test_console_script_points_at_main():
     scripts = _pyproject()["project"]["scripts"]
 

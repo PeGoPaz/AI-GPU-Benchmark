@@ -1,16 +1,15 @@
+# Core runtime dependencies: the UI, telemetry and data. The ML & fine-tuning
+# stack (torch, transformers, peft, datasets, bitsandbytes) is the [ml] extra
+# in pyproject.toml, not here — torch alone is gigabytes, and bitsandbytes has
+# historically lagged new Python releases, so a plain `pip install .` must not
+# depend on it. The app runs without the ML stack: telemetry, presets and
+# `--list` all work, and only training needs it.
+
 # UI Framework
 PyQt6>=6.6.0
 
 # Telemetry & Hardware Monitoring
 nvidia-ml-py>=12.0.0
-
-# ML & Fine-Tuning Stack
-torch>=2.2.0
-transformers>=4.40.0
-peft>=0.10.0
-datasets>=2.18.0
-# INT8 / INT4 (QLoRA) precision; Windows wheels from 0.43 on
-bitsandbytes>=0.43.0
 
 # Visualization & Data
 matplotlib>=3.8.0

@@ -45,6 +45,12 @@ pip install .
 
 That puts a `gpu-bench` command on the path. To run straight from the checkout instead, `pip install -r requirements.txt` installs the same dependencies (`pyproject.toml` reads its list from that file), and `python main.py` then does everything `gpu-bench` does.
 
+The ML stack (torch, transformers, peft, datasets, bitsandbytes) is an optional extra, because torch alone is gigabytes and bitsandbytes has historically lagged new Python releases. Telemetry, presets and `--list` all work without it; only training needs it:
+
+```bash
+pip install ".[ml]"
+```
+
 ### Windows
 
 Everything runs on Windows as well, and CI runs the whole test suite and builds the native module there on every push. In PowerShell:
@@ -65,7 +71,7 @@ pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install .
 ```
 
-bitsandbytes, for the INT8 and INT4 precisions, has shipped Windows wheels since 0.43, so `requirements.txt` covers it. `nvml.dll` comes with the NVIDIA driver; both pynvml and the native module find it in `System32` (or in `NVIDIA Corporation\NVSMI` on older drivers) without any configuration.
+bitsandbytes, for the INT8 and INT4 precisions, has shipped Windows wheels since 0.43, so the `[ml]` extra covers it. `nvml.dll` comes with the NVIDIA driver; both pynvml and the native module find it in `System32` (or in `NVIDIA Corporation\NVSMI` on older drivers) without any configuration.
 
 The native module needs a C++ compiler: install **Visual Studio 2022 Build Tools** with the *Desktop development with C++* workload, then, from the repository root:
 
@@ -259,7 +265,7 @@ Two figures say when and how much. **Throttling began** is the first moment in t
 
 ```
 main.py                        — runs the app from a checkout, without installing it
-pyproject.toml                 — package metadata and the gpu-bench command; dependencies come from requirements.txt
+pyproject.toml                 — package metadata and the gpu-bench command; core dependencies come from requirements.txt, the ML stack from the [ml] extra
 gpu_bench/
   __init__.py                  — the version, in one place
   __main__.py                  — entry point: the window, or a headless run with --headless
@@ -304,7 +310,7 @@ tests/                         — pytest suite; the ML stack and NVML are stubb
 pytest.ini                     — pytest configuration
 ruff.toml                      — lint rule set (pinned explicitly, not Ruff's shifting defaults)
 mypy.ini                       — type-check settings (strict, the whole package)
-requirements.txt               — runtime dependencies
+requirements.txt               — core runtime dependencies (the ML stack is the [ml] extra)
 requirements-dev.txt           — test and lint tooling (no ML stack)
 ```
 

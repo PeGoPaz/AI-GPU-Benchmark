@@ -25,9 +25,10 @@ classifiers = [
     "Topic :: System :: Benchmark",
     "Topic :: System :: Monitoring",
 ]
-# One version (gpu_bench/__init__.py) and one dependency list
+# One version (gpu_bench/__init__.py) and one core dependency list
 # (requirements.txt), so neither can drift from what the app reports and
-# what a plain `pip install -r requirements.txt` gets.
+# what a plain `pip install -r requirements.txt` gets. The ML stack is the
+# [ml] extra below, kept out of the core list on purpose.
 dynamic = ["version", "dependencies"]
 
 [project.urls]
@@ -36,6 +37,21 @@ Issues = "https://github.com/PeGoPaz/AI-GPU-Benchmark/issues"
 
 [project.scripts]
 gpu-bench = "gpu_bench.__main__:main"
+
+# The ML & fine-tuning stack, installed with `pip install .[ml]`. Kept out of
+# the default install: torch alone is gigabytes, and bitsandbytes has
+# historically lagged new Python releases (no 3.14 wheels for a while), so a
+# plain `pip install .` must not depend on it. The app runs without it —
+# telemetry, presets and `--list` all work — and only training needs it.
+[project.optional-dependencies]
+ml = [
+    "torch>=2.2.0",
+    "transformers>=4.40.0",
+    "peft>=0.10.0",
+    "datasets>=2.18.0",
+    # INT8 / INT4 (QLoRA) precision; Windows wheels from 0.43 on
+    "bitsandbytes>=0.43.0",
+]
 
 [tool.setuptools.dynamic]
 version = { attr = "gpu_bench.__version__" }
