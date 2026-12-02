@@ -9,6 +9,7 @@ git clone https://github.com/PeGoPaz/AI-GPU-Benchmark.git
 cd AI-GPU-Benchmark
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
+pip install ".[ml]"                          # only if you want to run training, not just telemetry
 python main.py
 python main.py --headless --preset quick     # the same run without a window
 ```

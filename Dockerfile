@@ -43,10 +43,12 @@ RUN apt-get update \
         libglib2.0-0 libegl1 libgl1 libxkbcommon0 libdbus-1-3 \
     && rm -rf /var/lib/apt/lists/*
 
-# torch is already in the image and satisfies requirements.txt as it is;
-# pip only adds the rest.
+# torch is already in the image; the rest of the [ml] extra (transformers,
+# peft, datasets, bitsandbytes) is installed explicitly so the image can
+# train, not just report telemetry.
 COPY --from=wheels /wheels /tmp/wheels
 RUN pip install --no-cache-dir /tmp/wheels/*.whl && rm -rf /tmp/wheels
+RUN pip install --no-cache-dir transformers peft datasets bitsandbytes
 
 # NVML (telemetry, the power sampler) needs the driver's utility libraries
 # mounted, not only the compute ones.

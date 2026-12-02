@@ -669,7 +669,7 @@ def test_missing_ml_stack_is_reported_with_the_fix():
 
     assert len(errors) == 1
     assert "No module named 'torch'" in errors[0]
-    assert "pip install -r requirements.txt" in errors[0]
+    assert "pip install '.[ml]'" in errors[0]
 
 
 def test_trainer_callback_runs_our_logic_over_hfs_hooks():

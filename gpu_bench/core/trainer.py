@@ -393,7 +393,7 @@ class TrainerWorker(QThread):
             except ImportError as e:
                 self.error_occurred.emit(
                     f"The ML stack is not installed ({e}). "
-                    "Install it with: pip install -r requirements.txt")
+                    "Install it with: pip install '.[ml]'")
                 return
             torch = hf.torch
             self.status_updated.emit("Loading Tokenizer & Dataset (may take a moment on first run)...")
