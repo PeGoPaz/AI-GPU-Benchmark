@@ -83,6 +83,20 @@ def test_theme_switch_recolours_the_bar(phase_bar):
     assert _pixel(phase_bar, 0.9) == QColor(DARK.ok)
 
 
+def test_loading_stripes_move_and_loop(phase_bar):
+    phase_bar.start(warmup_steps=10, measured_steps=90)
+    first = phase_bar.grab().toImage()
+    assert phase_bar.text() == "Loading model…"
+
+    phase_bar._advance_stripes()
+    assert phase_bar.grab().toImage() != first
+
+    # 24 px between stripes at 1.5 px a tick: 16 ticks bring them back.
+    for _ in range(15):
+        phase_bar._advance_stripes()
+    assert phase_bar.grab().toImage() == first
+
+
 # --- header bar ---------------------------------------------------------------------
 
 @pytest.fixture
@@ -104,6 +118,14 @@ def test_device_details_skip_what_the_driver_did_not_say():
 
 def test_header_shows_the_card_it_was_told_about(header_bar):
     header_bar.set_device_info({"name": "NVIDIA GeForce RTX 4060", "driver_version": "580.82"})
+
+    assert header_bar.lbl_gpu.text() == "NVIDIA GeForce RTX 4060"
+    assert header_bar.lbl_details.text() == "driver 580.82"
+
+
+def test_header_keeps_the_name_when_the_details_have_none(header_bar):
+    header_bar.set_gpu_name("NVIDIA GeForce RTX 4060")
+    header_bar.set_device_info({"driver_version": "580.82"})
 
     assert header_bar.lbl_gpu.text() == "NVIDIA GeForce RTX 4060"
     assert header_bar.lbl_details.text() == "driver 580.82"
@@ -137,6 +159,21 @@ def test_chip_grows_with_its_text(qapp):
     short, long = Chip("Idle"), Chip("Measuring transients")
 
     assert long.sizeHint().width() > short.sizeHint().width()
+
+
+def test_chip_is_outlined_in_its_colour_and_tinted_inside(qapp):
+    from gpu_bench.ui.widgets.chip import Chip
+
+    chip = Chip("Failed", "#ff0000")
+    chip.resize(chip.sizeHint())
+    image = chip.grab().toImage()
+
+    outline = image.pixelColor(image.width() // 2, 0)
+    assert outline.red() > 200 and outline.green() < 60
+
+    # Left of the text, inside the padding: a wash of the colour, not solid.
+    inside = image.pixelColor(Chip.PAD_X // 2, image.height() // 2)
+    assert 20 < inside.red() - inside.green() < 100
 
 
 
@@ -208,6 +245,26 @@ def test_arc_takes_the_state_colour(gauge):
     assert _top_of_arc(gauge) == QColor(LIGHT.crit)
 
 
+def _caption_row(gauge):
+    """The strip under the title, where the caption goes."""
+    image = gauge.grab().toImage()
+    return image.copy(0, image.height() - gauge.LABELS_H + 14, image.width(), 14)
+
+
+def test_long_caption_is_shortened_to_fit_the_gauge(gauge):
+    gauge.set_value(50, "50")
+    blank = _caption_row(gauge)
+
+    gauge.set_value(50, "50", caption="peak 262 W")
+    assert _caption_row(gauge) != blank
+
+    # Cut off at the edges, the text would run through the outermost column.
+    gauge.set_value(50, "50", caption="peak 262 W " * 20)
+    row = _caption_row(gauge)
+    assert row != blank
+    assert row.copy(0, 0, 1, 14) == blank.copy(0, 0, 1, 14)
+
+
 
 # --- sparkline ----------------------------------------------------------------------
 
@@ -241,6 +298,17 @@ def test_flat_history_paints_without_dividing_by_zero(sparkline):
         sparkline.append(70)
 
     assert not sparkline.grab().toImage().isNull()
+
+
+def test_nothing_is_drawn_until_there_are_two_points(sparkline):
+    empty = sparkline.grab().toImage()
+    assert sparkline.range_label() == ""
+
+    sparkline.append(60)
+    assert sparkline.grab().toImage() == empty
+
+    sparkline.append(61)
+    assert sparkline.grab().toImage() != empty
 
 
 def test_newest_point_sits_at_the_right_edge(sparkline):
@@ -285,6 +353,38 @@ def test_every_glyph_renders_in_the_requested_colour(qapp):
         assert reds and all(c == QColor("#ff0000") for c in reds), name
 
 
+def test_svg_is_well_formed_with_the_colour_filled_in():
+    from xml.etree import ElementTree
+
+    from gpu_bench.ui import icons
+
+    for name in icons.GLYPHS:
+        text = icons.svg(name, "#123456")
+        root = ElementTree.fromstring(text)
+        assert root.tag == "{http://www.w3.org/2000/svg}svg", name
+        assert len(root) == 1, name
+        assert "#123456" in (root[0].get("fill"), root[0].get("stroke")), name
+        assert "{c}" not in text, name
+
+
+def test_unknown_glyph_is_an_error_not_a_blank_icon():
+    from gpu_bench.ui import icons
+
+    with pytest.raises(KeyError):
+        icons.svg("no-such-glyph", "#000000")
+
+
+def test_icon_carries_a_sharp_version_for_high_dpi(qapp):
+    from PyQt6.QtCore import QSize
+
+    from gpu_bench.ui import icons
+
+    # QIcon never scales up: without the 2x rendering this would be 18 wide.
+    icon = icons.icon("stop", "#000000", size=18)
+    assert icon.pixmap(QSize(18, 18), 1.0).width() == 18
+    assert icon.pixmap(QSize(18, 18), 2.0).width() == 36
+
+
 # --- app icon & about ----------------------------------------------------------------
 
 def test_app_icon_renders(qapp):
@@ -309,6 +409,17 @@ def test_native_status_without_the_module(monkeypatch):
     monkeypatch.setitem(sys.modules, "nvml_sampler", None)
 
     assert about.native_module_status().startswith("not built")
+
+
+def test_native_status_names_the_build(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from gpu_bench.ui import about
+    info = {"version": "0.2.0", "compiler": "GCC 13.2", "build_type": "Release"}
+    monkeypatch.setitem(sys.modules, "nvml_sampler", SimpleNamespace(build_info=lambda: info))
+
+    assert about.native_module_status() == "0.2.0, GCC 13.2, Release"
 
 
 def test_about_leads_with_the_app_version():
