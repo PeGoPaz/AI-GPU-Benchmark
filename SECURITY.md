@@ -21,9 +21,8 @@ the details to **vl.rai@proton.me**. Include:
 - steps to reproduce;
 - any proof-of-concept or error output you have.
 
-You will get an acknowledgement within a few days and a resolution or a
-timeline as soon as one is known. If the issue is confirmed, you will be
-credited when it is disclosed (unless you ask not to be).
+This is a one-person project maintained in spare time, so there is no fixed
+response time. Reports are read and answered as soon as possible.
 
 ## What counts as in scope
 
